@@ -1,0 +1,143 @@
+{
+  "name": "Ticketsystem - Reporting",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ticket-reporting",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "380c7fd8-15f0-4c30-9967-9f081b80daae",
+      "name": "Reporting aufrufen",
+      "webhookId": "b338fec8-c48a-48be-bf44-2a1aa31ea16f"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "45hqiSrZlHPZywWu",
+          "mode": "list",
+          "cachedResultName": "Kundenanfragen",
+          "cachedResultUrl": "/projects/hTv1FStnUpsUh4rY/datatables/45hqiSrZlHPZywWu"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2a1a55e9-2113-447d-9a05-ce8366f4da85",
+      "name": "Tickets abrufen",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst tickets = $input.all()\n  .map(item => item.json)\n  .filter(ticket => ticket.ticket_id);\n\nconst kategorien = {\n  \"IT-Support\": 0,\n  \"Vertrieb\": 0,\n  \"Verwaltung\": 0,\n  \"Unklar\": 0,\n  \"Sonstige\": 0\n};\n\nconst prioritaeten = {\n  \"HOCH\": 0,\n  \"MITTEL\": 0,\n  \"NIEDRIG\": 0,\n  \"SONSTIGE\": 0\n};\n\nlet offeneTickets = 0;\nlet manuellePruefung = 0;\n\nfor (const ticket of tickets) {\n\n  if (Object.hasOwn(kategorien, ticket.kategorie)) {\n    kategorien[ticket.kategorie]++;\n  } else {\n    kategorien.Sonstige++;\n  }\n\n  if (Object.hasOwn(prioritaeten, ticket.prioritaet)) {\n    prioritaeten[ticket.prioritaet]++;\n  } else {\n    prioritaeten.SONSTIGE++;\n  }\n\n  if (ticket.bearbeitungsstatus === \"OFFEN\") {\n    offeneTickets++;\n  }\n\n  if (ticket.bearbeitungsstatus === \"MANUELLE_PRUEFUNG\") {\n    manuellePruefung++;\n  }\n}\n\nconst gesamt = tickets.length;\n\nconst anteilHoch = gesamt > 0\n  ? Number(((prioritaeten.HOCH / gesamt) * 100).toFixed(2))\n  : 0;\n\nreturn [{\n  json: {\n    tickets_gesamt: gesamt,\n    offene_tickets: offeneTickets,\n    manuelle_pruefung: manuellePruefung,\n    kategorien: kategorien,\n    prioritaeten: prioritaeten,\n    anteil_hoch_prozent: anteilHoch,\n    berichtsdatum: new Date().toISOString()\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "1f355f92-54bd-4205-98f3-a30150eb0d82",
+      "name": "Kennzahlen berechnen"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst daten = $input.first().json;\n\nfunction balken(label, anzahl, farbe) {\n  const prozent = daten.tickets_gesamt > 0\n    ? (anzahl / daten.tickets_gesamt) * 100\n    : 0;\n\n  return `\n    <p>${label}: <strong>${anzahl}</strong></p>\n    <div style=\"background:#e2e8f0;\n                border-radius:6px; overflow:hidden;\">\n      <div style=\"background:${farbe};\n                  width:${prozent}%;\n                  height:16px;\"></div>\n    </div>\n  `;\n}\n\nconst datum = new Date(daten.berichtsdatum)\n  .toLocaleString(\"de-DE\", {\n    timeZone: \"Europe/Berlin\"\n  });\n\nconst html = `\n<!DOCTYPE html>\n<html lang=\"de\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\"\n        content=\"width=device-width, initial-scale=1\">\n\n  <title>Ticket-Dashboard</title>\n\n  <style>\n    body {\n      font-family: Arial, sans-serif;\n      background: #f1f5f9;\n      color: #1e293b;\n      max-width: 1000px;\n      margin: 30px auto;\n      padding: 20px;\n    }\n\n    .grid {\n      display: grid;\n      grid-template-columns:\n        repeat(auto-fit, minmax(180px, 1fr));\n      gap: 15px;\n    }\n\n    .karte {\n      background: white;\n      padding: 20px;\n      border-radius: 12px;\n      margin-bottom: 15px;\n      box-shadow: 0 2px 6px #00000010;\n    }\n\n    .zahl {\n      font-size: 32px;\n      font-weight: bold;\n    }\n  </style>\n</head>\n\n<body>\n\n  <h1>Ticket-Dashboard</h1>\n  <p>Letzte Aktualisierung: ${datum}</p>\n\n  <div class=\"grid\">\n\n    <div class=\"karte\">\n      <p>Tickets insgesamt</p>\n      <div class=\"zahl\">\n        ${daten.tickets_gesamt}\n      </div>\n    </div>\n\n    <div class=\"karte\">\n      <p>Offene Tickets</p>\n      <div class=\"zahl\" style=\"color:#2563eb\">\n        ${daten.offene_tickets}\n      </div>\n    </div>\n\n    <div class=\"karte\">\n      <p>Hohe Priorität</p>\n      <div class=\"zahl\" style=\"color:#dc2626\">\n        ${daten.prioritaeten.HOCH}\n      </div>\n    </div>\n\n    <div class=\"karte\">\n      <p>Manuelle Prüfung</p>\n      <div class=\"zahl\" style=\"color:#d97706\">\n        ${daten.manuelle_pruefung}\n      </div>\n    </div>\n\n  </div>\n\n  <div class=\"karte\">\n    <h2>Tickets nach Kategorie</h2>\n\n    ${balken(\"IT-Support\", daten.kategorien[\"IT-Support\"], \"#2563eb\")}\n    ${balken(\"Vertrieb\", daten.kategorien.Vertrieb, \"#16a34a\")}\n    ${balken(\"Verwaltung\", daten.kategorien.Verwaltung, \"#7c3aed\")}\n    ${balken(\"Unklar\", daten.kategorien.Unklar, \"#d97706\")}\n    ${balken(\"Sonstige\", daten.kategorien.Sonstige, \"#64748b\")}\n\n  </div>\n\n  <div class=\"karte\">\n    <h2>Tickets nach Priorität</h2>\n\n    ${balken(\"Hoch\", daten.prioritaeten.HOCH, \"#dc2626\")}\n    ${balken(\"Mittel\", daten.prioritaeten.MITTEL, \"#eab308\")}\n    ${balken(\"Niedrig\", daten.prioritaeten.NIEDRIG, \"#16a34a\")}\n    ${balken(\"Sonstige\", daten.prioritaeten.SONSTIGE, \"#64748b\")}\n\n    <p>\n      Anteil hochpriorisierter Tickets:\n      <strong>\n        ${daten.anteil_hoch_prozent.toLocaleString(\"de-DE\")} %\n      </strong>\n    </p>\n  </div>\n\n</body>\n</html>\n`;\n\nreturn [{\n  json: {\n    html: html\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "c872d4c3-0ff3-4f27-8548-93b45659bda8",
+      "name": "Dashboard generieren"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "fd4e0556-8184-4a9f-b8b7-d5e3e6514cd5",
+      "name": "Dashboard anzeigen"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Reporting aufrufen": {
+      "main": [
+        [
+          {
+            "node": "Tickets abrufen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tickets abrufen": {
+      "main": [
+        [
+          {
+            "node": "Kennzahlen berechnen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kennzahlen berechnen": {
+      "main": [
+        [
+          {
+            "node": "Dashboard generieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dashboard generieren": {
+      "main": [
+        [
+          {
+            "node": "Dashboard anzeigen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "193f7d29-390f-4ff3-a27e-df2e5d0dfe66",
+  "meta": {
+    "instanceId": "e4988b480185124bd497bfd3ab17a564387d88a8f6c36ed1687e8a987fc322a9"
+  },
+  "nodeGroups": [],
+  "id": "YLDAt7E04ArceISL",
+  "tags": []
+}
