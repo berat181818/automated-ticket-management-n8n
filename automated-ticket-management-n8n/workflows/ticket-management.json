@@ -1,0 +1,1064 @@
+{
+  "name": "Kundenfragenmanagement",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7284e36e-128d-4df1-b6ea-d9c767b6682c",
+              "name": "kundenname",
+              "value": "={{ $json.kundenname }}",
+              "type": "string"
+            },
+            {
+              "id": "702c6bb0-a525-4168-8605-cbe31188d896",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "aa9c8157-a52b-45cb-acea-0a12bb922c36",
+              "name": "betreff",
+              "value": "={{ $json.betreff }}",
+              "type": "string"
+            },
+            {
+              "id": "355ea717-7456-49bd-b8f4-9f5b27fd72ff",
+              "name": "nachricht",
+              "value": "={{ $json.nachricht }}",
+              "type": "string"
+            },
+            {
+              "id": "c4a34458-18fe-47aa-870c-d2e175a4743c",
+              "name": "eingangsdatum",
+              "value": "={{ $json.submittedAt }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "07bddf3a-2a0f-4a7b-8f7a-6c306be82a8a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "formTitle": "Kundenanfrage",
+        "formDescription": "Bitte beschreiben Sie ihr Anliegen.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Kundenname",
+              "fieldName": "kundenname"
+            },
+            {
+              "fieldLabel": "E-Mail",
+              "fieldType": "email",
+              "fieldName": "email"
+            },
+            {
+              "fieldLabel": "Betreff",
+              "fieldName": "betreff"
+            },
+            {
+              "fieldLabel": "Nachricht",
+              "fieldType": "textarea",
+              "fieldName": "nachricht"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b9833743-1afd-4aab-9f69-0e442839bcc4",
+      "name": "On form submission",
+      "webhookId": "5413360b-4a41-4eb4-90f6-84ca542155f2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "613b12f2-8221-4410-aa64-220af7d3bb86",
+              "leftValue": "={{ $json.validierungsfehler }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "432f3f0a-c0ac-4a69-9801-1746c8a01b05",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e06e40f6-6085-4189-b84f-53b01544b5cf",
+              "name": "status",
+              "value": "AKZEPTIERT",
+              "type": "string"
+            },
+            {
+              "id": "503cb175-09c1-4b46-b9eb-075cb45100a7",
+              "name": "statusmeldung",
+              "value": "Die Kundenanfrage ist vollständig.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "include": "except",
+        "excludeFields": "validierungsfehler",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "b0e0b87b-149b-4bc5-b428-3cc28a0ddd51",
+      "name": "Gültige Anfrage"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7bfdeb1-7873-47de-b339-2f9e7e2603f0",
+              "name": "status",
+              "value": "ABGELEHNT",
+              "type": "string"
+            },
+            {
+              "id": "8ed745b8-2082-4106-9773-54168ea75491",
+              "name": "fehlermeldung",
+              "value": "={{ $json.validierungsfehler }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        96
+      ],
+      "id": "f74ddd7c-5c51-44b3-a468-54dfe7c687ec",
+      "name": "Ungültige Anfrage"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = (\n  $json.betreff + \" \" + $json.nachricht\n).toLowerCase();\n\nconst kategorien = {\n  \"IT-Support\": [\n    \"netzwerk\", \"internet\", \"software\",\n    \"fehler\", \"störung\", \"passwort\", \"vpn\",\n    \"login\", \"drucker\", \"server\", \"wlan\"\n  ],\n  \"Vertrieb\": [\n    \"angebot\", \"produkt\", \"kauf\",\n    \"beratung\", \"bestellung\", \"preis\",\n    \"demo\", \"rabatt\", \"interesse\"\n  ],\n  \"Verwaltung\": [\n    \"rechnung\", \"vertrag\", \"zahlung\",\n    \"kündigung\", \"buchhaltung\",\n    \"mahnung\", \"erstattung\", \"überweisung\"\n  ]\n};\n\nconst treffer = Object.keys(kategorien).filter(\n  kategorie => kategorien[kategorie].some(\n    wort => text.includes(wort)\n  )\n);\n\nconst kategorie = treffer.length === 1\n  ? treffer[0]\n  : \"Unklar\";\n\nreturn {\n  json: {\n    ...$json,\n    kategorie: kategorie\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "d4714e2c-9062-4a89-ba79-ae5ea768d6b7",
+      "name": "Kategorisierung"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "461e65e6-da28-444c-b9f4-b590fb199d31",
+              "name": "prioritaet",
+              "value": "={{ (() => {\n  const text = ($json.betreff + ' ' +\n    $json.nachricht).toLowerCase();\n\n  const bereinigt = text.replace(\n    /\\b(nicht dringend|nicht kritisch|kein notfall|keine dringlichkeit)\\b/g,\n    ''\n  );\n\n  if (/dringend|kritisch|ausgefallen|sofort|notfall/.test(bereinigt)) {\n    return 'HOCH';\n  }\n\n  if (/keine eile|langfristig|unverbindlich/.test(bereinigt)) {\n    return 'NIEDRIG';\n  }\n\n  return 'MITTEL';\n})() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "3e36205b-f170-49df-81ea-498dd3c98eb6",
+      "name": "Priorisierung"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kategorie }}",
+                    "rightValue": "IT-Support",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6759bc8d-4bdc-4b49-85f3-cf2de75c3633"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "IT-Support"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "2c1295d8-a6de-43fa-9f56-591641855ec3",
+                    "leftValue": "={{ $json.kategorie }}",
+                    "rightValue": "Vertrieb",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Vertrieb"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d21d602b-dc25-4fdc-8874-1b26ed3ed3be",
+                    "leftValue": "={{ $json.kategorie }}",
+                    "rightValue": "Verwaltung",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Verwaltung"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "7e605295-8b59-4b5c-a100-995823868776",
+                    "leftValue": "={{ $json.kategorie }}",
+                    "rightValue": "Unklar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Unklar"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1568,
+        -96
+      ],
+      "id": "fe49010e-28b3-417c-84ac-5ea6913fbf05",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a45db43e-4436-4132-91f6-57595b840afd",
+              "name": "abteilung",
+              "value": "Technischer Support",
+              "type": "string"
+            },
+            {
+              "id": "548abb21-8a98-4cd3-bcbc-86d5e179cfa7",
+              "name": "bearbeitungsstatus",
+              "value": "OFFEN",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        -352
+      ],
+      "id": "e09fe630-86a1-4a59-9e56-2f1226497f4b",
+      "name": "IT-Support"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f9c9c324-4705-4579-b475-cd150f9ad916",
+              "name": "abteilung",
+              "value": "Vertriebsabteilung",
+              "type": "string"
+            },
+            {
+              "id": "4d6b02a5-0967-48ff-8854-7e8ab2dd318f",
+              "name": "bearbeitungsstatus",
+              "value": "OFFEN",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        -160
+      ],
+      "id": "41c0adc6-4983-43e4-9e27-dee978f4f15d",
+      "name": "Vertrieb"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5f2da593-f501-436a-81bf-a92953b4182b",
+              "name": "abteilung",
+              "value": "Verwaltung",
+              "type": "string"
+            },
+            {
+              "id": "ed0bf630-7ebd-422f-849d-ccebe10cbaa4",
+              "name": "bearbeitungsstatus",
+              "value": "OFFEN",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        32
+      ],
+      "id": "3489b674-e529-4699-8335-498485cb42d4",
+      "name": "Verwaltung"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ea12003-677e-4c72-b543-450602f7a848",
+              "name": "ticket_id",
+              "value": "={{ 'TKT-' + $execution.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2016,
+        -352
+      ],
+      "id": "1fafbefe-0ba6-4411-a6c5-2df279760bb0",
+      "name": "Ticket-ID generieren"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a0fe9ce-6d62-4728-a4b7-e42afa2b1620",
+              "name": "abteilung",
+              "value": "Kundenservice",
+              "type": "string"
+            },
+            {
+              "id": "99793e41-f671-440e-9620-3bb558ef7d23",
+              "name": "bearbeitungsstatus",
+              "value": "MANUELLE_PRUEFUNG",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        224
+      ],
+      "id": "b377c028-2d99-4ba6-9877-b326214d4167",
+      "name": "Manuelle Prüfung"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "45hqiSrZlHPZywWu",
+          "mode": "list",
+          "cachedResultName": "Kundenanfragen",
+          "cachedResultUrl": "/projects/hTv1FStnUpsUh4rY/datatables/45hqiSrZlHPZywWu"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kundenname",
+              "displayName": "kundenname",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "betreff",
+              "displayName": "betreff",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nachricht",
+              "displayName": "nachricht",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "eingangsdatum",
+              "displayName": "eingangsdatum",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "statusmeldung",
+              "displayName": "statusmeldung",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kategorie",
+              "displayName": "kategorie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "prioritaet",
+              "displayName": "prioritaet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "abteilung",
+              "displayName": "abteilung",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "bearbeitungsstatus",
+              "displayName": "bearbeitungsstatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3008,
+        -352
+      ],
+      "id": "5e4b7d33-a3c5-4a68-bcd4-f28deb80bb59",
+      "name": "Ticket speichern",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "=<h1>Anfrage erfolgreich eingegangen</h1>\n\n<p>Vielen Dank für Ihre Anfrage.</p>\n\n<p>Ihre Ticketnummer lautet:\n<strong>{{ $('Ticket-ID generieren').first().json.ticket_id }}</strong>\n</p>\n\n<p>Ihre Anfrage wird schnellstmöglich bearbeitet.</p>\n\n<a href=\"http://localhost:5678/form/5413360b-4a41-4eb4-90f6-84ca542155f2\"\n   style=\"display:inline-block;\n          background-color:#2563eb;\n          color:white;\n          padding:12px 24px;\n          border-radius:6px;\n          text-decoration:none;\">\n   Neues Ticket erstellen\n</a>"
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        3216,
+        -448
+      ],
+      "id": "2e053a1b-c0cd-46ff-8854-fb29bd8c5ad4",
+      "name": "Kundenbestätigung",
+      "webhookId": "e2a2844f-1f1f-4304-968a-e5c6912427f7"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "=<h1>Anfrage unvollständig</h1>\n\n<p>Ihre Anfrage konnte nicht verarbeitet werden.</p>\n\n<p style=\"color:#dc2626;\">\n    {{ $json.fehlermeldung }}\n</p>\n\n<p>Bitte korrigieren Sie Ihre Eingaben.</p>\n\n<a href=\"http://localhost:5678/form/5413360b-4a41-4eb4-90f6-84ca542155f2\"\n   style=\"display:inline-block;\n          background-color:#2563eb;\n          color:white;\n          padding:12px 24px;\n          border-radius:6px;\n          text-decoration:none;\">\n   Eingaben erneut vornehmen\n</a>"
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "28688993-9391-4230-a933-6f65aa553209",
+      "name": "Fehlerrückmeldung",
+      "webhookId": "9efc3126-8929-46ea-bee9-10239ca8954c"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const daten = { ...$json };\n\nfor (const feld of [\n  \"kundenname\", \"email\", \"betreff\", \"nachricht\"\n]) {\n  daten[feld] = String(daten[feld] ?? \"\").trim();\n}\n\ndaten.email = daten.email.toLowerCase();\n\nconst fehler = [];\n\nif (!daten.kundenname) {\n  fehler.push(\"Kundenname fehlt.\");\n} else if (daten.kundenname.length > 100) {\n  fehler.push(\"Kundenname ist zu lang.\");\n}\n\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n\nif (!emailRegex.test(daten.email) ||\n    daten.email.length > 254) {\n  fehler.push(\"Ungültige E-Mail-Adresse.\");\n}\n\nif (!daten.betreff) {\n  fehler.push(\"Betreff fehlt.\");\n} else if (daten.betreff.length > 150) {\n  fehler.push(\"Betreff ist zu lang.\");\n}\n\nif (!daten.nachricht) {\n  fehler.push(\"Nachricht fehlt.\");\n} else if (daten.nachricht.length > 2000) {\n  fehler.push(\"Nachricht ist zu lang.\");\n}\n\nreturn {\n  json: {\n    ...daten,\n    validierungsfehler: fehler.join(\" \")\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "522a529d-dd5a-421f-9e12-9d84022c4383",
+      "name": "Datenvalidierung"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "45hqiSrZlHPZywWu",
+          "mode": "list",
+          "cachedResultName": "Kundenanfragen",
+          "cachedResultUrl": "/projects/hTv1FStnUpsUh4rY/datatables/45hqiSrZlHPZywWu"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.email }}"
+            },
+            {
+              "keyName": "betreff",
+              "keyValue": "={{ $json.betreff }}"
+            },
+            {
+              "keyName": "nachricht",
+              "keyValue": "={{ $json.nachricht }}"
+            },
+            {
+              "keyName": "createdAt",
+              "condition": "gte",
+              "keyValue": "={{ $now.minus({ minutes: 10 }).toISO() }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2272,
+        -352
+      ],
+      "id": "31d975db-ada3-4f4b-ae8b-bd4fe0b6d6fc",
+      "name": "Duplikat suchen",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "13ec03ba-715b-4037-a445-d13079a8e150",
+              "leftValue": "={{ $json.id != null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2512,
+        -496
+      ],
+      "id": "1e86894f-41d9-47d3-845a-57664a31b168",
+      "name": "Duplikat vorhanden?"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "=<h1>Anfrage bereits vorhanden</h1>\n\n<p>Ihre Anfrage wurde bereits erfasst.</p>\n\n<p>Ihre vorhandene Ticketnummer lautet:</p>\n\n<p>\n    <strong>{{ $json.ticket_id }}</strong>\n</p>\n\n<p>Eine erneute Erstellung dieses Tickets ist nicht notwendig.</p>\n\n<a href=\"http://localhost:5678/form/5413360b-4a41-4eb4-90f6-84ca542155f2\"\n   style=\"display:inline-block;\n          background-color:#2563eb;\n          color:white;\n          padding:12px 24px;\n          border-radius:6px;\n          text-decoration:none;\">\n   Neues Ticket erstellen\n</a>"
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        2752,
+        -592
+      ],
+      "id": "1c41672f-60be-4aca-ad16-3285e6c52d99",
+      "name": "Duplikatmeldung",
+      "webhookId": "d6b1c43f-5300-4a2b-8d0b-7252fb64adc1"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return {\n  json: {\n    ...$('Ticket-ID generieren').first().json\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2752,
+        -352
+      ],
+      "id": "07d79eeb-a44a-41eb-89f4-dcf974e5eb0f",
+      "name": "Ticketdaten wiederherstellen"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "=<h1>Technischer Fehler</h1>\n\n<p>Ihre Anfrage konnte aufgrund eines technischen Fehlers\nnicht verarbeitet werden.</p>\n\n<p>Bitte versuchen Sie es zu einem späteren Zeitpunkt erneut.</p>\n\n<p>Wir entschuldigen uns für die Unannehmlichkeiten.</p>\n\n<a href=\"http://localhost:5678/form/5413360b-4a41-4eb4-90f6-84ca542155f2\"\n   style=\"display:inline-block;\n          background-color:#2563eb;\n          color:white;\n          padding:12px 24px;\n          border-radius:6px;\n          text-decoration:none;\">\n   Erneut versuchen\n</a>"
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        3216,
+        -160
+      ],
+      "id": "6c50bbad-b667-4024-a0b8-caa620fa6e72",
+      "name": "Technischer Fehler",
+      "webhookId": "601e0ff7-1ab0-4c5e-984e-3d29a9a67ea3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Datenvalidierung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Gültige Anfrage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ungültige Anfrage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gültige Anfrage": {
+      "main": [
+        [
+          {
+            "node": "Kategorisierung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kategorisierung": {
+      "main": [
+        [
+          {
+            "node": "Priorisierung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Priorisierung": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "IT-Support",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Vertrieb",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verwaltung",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manuelle Prüfung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IT-Support": {
+      "main": [
+        [
+          {
+            "node": "Ticket-ID generieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vertrieb": {
+      "main": [
+        [
+          {
+            "node": "Ticket-ID generieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verwaltung": {
+      "main": [
+        [
+          {
+            "node": "Ticket-ID generieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manuelle Prüfung": {
+      "main": [
+        [
+          {
+            "node": "Ticket-ID generieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket-ID generieren": {
+      "main": [
+        [
+          {
+            "node": "Duplikat suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket speichern": {
+      "main": [
+        [
+          {
+            "node": "Kundenbestätigung",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Technischer Fehler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ungültige Anfrage": {
+      "main": [
+        [
+          {
+            "node": "Fehlerrückmeldung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datenvalidierung": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplikat suchen": {
+      "main": [
+        [
+          {
+            "node": "Duplikat vorhanden?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Technischer Fehler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplikat vorhanden?": {
+      "main": [
+        [
+          {
+            "node": "Duplikatmeldung",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ticketdaten wiederherstellen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticketdaten wiederherstellen": {
+      "main": [
+        [
+          {
+            "node": "Ticket speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0f400808-b9e1-4dc6-8dad-cad7e1ba5604",
+  "meta": {
+    "instanceId": "e4988b480185124bd497bfd3ab17a564387d88a8f6c36ed1687e8a987fc322a9"
+  },
+  "nodeGroups": [],
+  "id": "LIvvPkqPXZhDF36m",
+  "tags": []
+}
